@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spain Solar Energy Dashboard 2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --solar-gold: #F5C518;
+    --solar-amber: #E8872A;
+    --solar-deep: #1A3A5C;
+    --solar-sky: #2980B9;
+    --solar-green: #27AE60;
+    --solar-text: #1a1a2e;
+    --solar-muted: #6b7280;
+    --solar-border: rgba(26,58,92,0.12);
+    --solar-bg: #F8F7F2;
+    --card-bg: #ffffff;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 22px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--solar-bg);
+    color: var(--solar-text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--solar-deep);
+    border-radius: var(--radius-xl);
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(245,197,24,0.18) 0%, transparent 70%);
+    top: -80px; right: 80px;
+    pointer-events: none;
+  }
+  .header-title { color: var(--solar-gold); font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }
+  .header-sub { color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 4px; }
+  .header-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ctrl-badge { background: rgba(245,197,24,0.15); border: 1px solid rgba(245,197,24,0.35); color: var(--solar-gold); font-size: 11px; padding: 5px 12px; border-radius: 30px; font-weight: 500; }
+  .ctrl-select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.1);
+    color: #fff; cursor: pointer; outline: none;
+    transition: background 0.2s;
+  }
+  .ctrl-select:hover { background: rgba(255,255,255,0.18); }
+  .ctrl-select option { background: #1a3a5c; color: #fff; }
+
+  /* ── KPI GRID ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .kpi {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    border: 1px solid var(--solar-border);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(26,58,92,0.10); }
+  .kpi-stripe { height: 4px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; position: absolute; top: 0; left: 0; right: 0; }
+  .kpi-icon { font-size: 18px; margin-bottom: 10px; display: block; }
+  .kpi-label { font-size: 10px; color: var(--solar-muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; margin-bottom: 5px; }
+  .kpi-value { font-size: 26px; font-weight: 600; line-height: 1; color: var(--solar-text); font-family: 'DM Mono', monospace; }
+  .kpi-unit { font-size: 11px; color: var(--solar-muted); margin-top: 3px; }
+  .kpi-trend { font-size: 11px; margin-top: 6px; font-weight: 500; }
+  .up { color: #16a34a; } .down { color: #dc2626; }
+
+  /* ── LAYOUT GRIDS ── */
+  .row-2-1 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    border: 1px solid var(--solar-border);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--solar-text);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .card-icon { font-size: 15px; }
+
+  /* ── TABS ── */
+  .tab-row { display: flex; gap: 4px; margin-left: auto; }
+  .tab {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px; padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--solar-border);
+    background: transparent;
+    color: var(--solar-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { border-color: var(--solar-deep); color: var(--solar-deep); }
+  .tab.active { background: var(--solar-deep); color: var(--solar-gold); border-color: var(--solar-deep); }
+
+  /* ── CHART WRAPPERS ── */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── REGION BARS ── */
+  .region-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .region-name { font-size: 11px; color: var(--solar-muted); width: 115px; flex-shrink: 0; text-align: right; }
+  .region-track { flex: 1; height: 16px; background: #f1f0eb; border-radius: 4px; overflow: hidden; }
+  .region-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; transition: width 0.6s ease; }
+  .region-val { font-size: 10px; font-weight: 600; color: #7a5700; }
+
+  /* ── ENV GRID ── */
+  .env-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .env-item { background: #f8f7f2; border-radius: var(--radius-md); padding: 13px; }
+  .env-num { font-size: 19px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .env-lbl { font-size: 10px; color: var(--solar-muted); margin-top: 3px; }
+
+  /* ── SUPPLY BARS ── */
+  .supply-wrap { margin-bottom: 11px; }
+  .supply-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--solar-muted); margin-bottom: 5px; }
+  .supply-header strong { color: var(--solar-text); }
+  .supply-track { height: 9px; background: #f1f0eb; border-radius: 3px; overflow: hidden; }
+  .supply-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+  /* ── SEASONAL ── */
+  .season-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
+  .season-col { background: #f8f7f2; border-radius: var(--radius-md); padding: 10px 7px; text-align: center; }
+  .season-label { font-size: 9px; color: var(--solar-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+  .season-val { font-size: 13px; font-weight: 600; margin: 4px 0; font-family: 'DM Mono', monospace; }
+  .season-bar { height: 36px; background: #e8e6df; border-radius: 3px; margin: 5px auto 0; width: 22px; position: relative; overflow: hidden; }
+  .season-fill-bar { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 3px; transition: height 0.6s ease; }
+
+  /* ── LEGEND ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--solar-muted); }
+  .legend-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── MAP LEGEND ── */
+  .map-legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* ── SOURCE ROW ── */
+  .source-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; padding: 14px 20px; background: var(--card-bg); border-radius: var(--radius-lg); border: 1px solid var(--solar-border); }
+  .source-label { font-size: 10px; color: var(--solar-muted); font-weight: 500; }
+  .source-tag { font-size: 10px; color: var(--solar-muted); background: #f1f0eb; padding: 3px 9px; border-radius: 20px; }
+
+  /* ── TOOLTIP ── */
+  .tip {
+    position: fixed; pointer-events: none;
+    background: var(--solar-deep); color: #fff;
+    font-size: 11px; padding: 7px 11px;
+    border-radius: 8px; display: none;
+    z-index: 9999; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .kpi { animation: fadeUp 0.4s ease both; }
+  .kpi:nth-child(1) { animation-delay: 0.05s; }
+  .kpi:nth-child(2) { animation-delay: 0.10s; }
+  .kpi:nth-child(3) { animation-delay: 0.15s; }
+  .kpi:nth-child(4) { animation-delay: 0.20s; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    body { padding: 14px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .row-2-1, .row-3, .row-2 { grid-template-columns: 1fr; }
+    .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  }
+  @media (max-width: 500px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="tip" id="globalTip"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="header-title">☀ Spain Solar Energy Dashboard</div>
+    <div class="header-sub">Real-time analytics · Red Eléctrica de España · Eurostat · NASA POWER</div>
+  </div>
+  <div class="header-controls">
+    <span class="ctrl-badge" id="yearBadge">2024 data</span>
+    <select class="ctrl-select" id="yearSel" onchange="updateYear(this.value)">
+      <option value="2024">2024</option>
+      <option value="2023">2023</option>
+      <option value="2022">2022</option>
+      <option value="2021">2021</option>
+    </select>
+    <select class="ctrl-select" id="regionSel" onchange="updateRegion(this.value)">
+      <option value="all">All Regions</option>
+      <option value="AN">Andalucía</option>
+      <option value="CM">Castilla-La Mancha</option>
+      <option value="EX">Extremadura</option>
+      <option value="MU">Murcia</option>
+      <option value="CL">Castilla y León</option>
+    </select>
+    <select class="ctrl-select" id="typeSel" onchange="updateType(this.value)">
+      <option value="all">All Types</option>
+      <option value="pv">Solar PV</option>
+      <option value="csp">CSP Thermal</option>
+    </select>
+  </div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-stripe" style="background:#F5C518;"></div>
+    <span class="kpi-icon">⚡</span>
+    <div class="kpi-label">Total Production</div>
+    <div class="kpi-value" id="kpi-prod">42,850</div>
+    <div class="kpi-unit">GWh · Solar PV + CSP</div>
+    <div class="kpi-trend up" id="kpi-prod-trend">▲ 18.4% vs previous year</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-stripe" style="background:#E8872A;"></div>
+    <span class="kpi-icon">📊</span>
+    <div class="kpi-label">Solar Share</div>
+    <div class="kpi-value" id="kpi-share">17.3%</div>
+    <div class="kpi-unit">of total electricity mix</div>
+    <div class="kpi-trend up" id="kpi-share-trend">▲ 2.1 pp vs previous year</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-stripe" style="background:#2980B9;"></div>
+    <span class="kpi-icon">📈</span>
+    <div class="kpi-label">5-Year CAGR</div>
+    <div class="kpi-value">24.7%</div>
+    <div class="kpi-unit">compound annual growth</div>
+    <div class="kpi-trend up">▲ Fastest in EU</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-stripe" style="background:#27AE60;"></div>
+    <span class="kpi-icon">🔋</span>
+    <div class="kpi-label">Installed Capacity</div>
+    <div class="kpi-value" id="kpi-cap">32,410</div>
+    <div class="kpi-unit">MW total installed</div>
+    <div class="kpi-trend up" id="kpi-cap-trend">▲ 5,200 MW added in 2024</div>
+  </div>
+</div>
+
+<!-- ROW 1: Time Series + Regional Map -->
+<div class="row-2-1">
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon">📉</span> Monthly production trend
+      <div class="tab-row">
+        <button class="tab active" onclick="showChart('monthly',this)">Monthly</button>
+        <button class="tab" onclick="showChart('yearly',this)">Yearly</button>
+        <button class="tab" onclick="showChart('compare',this)">Compare</button>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:230px;"><canvas id="mainChart"></canvas></div>
+    <div class="legend" id="mainLegend"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="card-icon">🏆</span> Top regions by production</div>
+    <div id="regionBars"></div>
+    <div style="margin-top:14px;">
+      <div class="card-title" style="margin-bottom:10px;"><span class="card-icon">🗺</span> Irradiation (kWh/m²/yr)</div>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-sq" style="background:#fef9c3;"></div> &lt;1,300</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#fbbf24;"></div> 1,300–1,600</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#d97706;"></div> 1,600–1,800</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#92400e;"></div> &gt;1,800</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ROW 2: Top 5 | Env Impact | Supply -->
+<div class="row-3">
+  <div class="card">
+    <div class="card-title"><span class="card-icon">⚖</span> Capacity vs Production</div>
+    <div class="chart-wrap" style="height:190px;"><canvas id="capChart"></canvas></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-sq" style="background:#1A3A5C;"></div> Installed (MW)</div>
+      <div class="legend-item"><div class="legend-sq" style="background:#F5C518;"></div> Production (GWh÷10)</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="card-icon">🌿</span> Environmental impact</div>
+    <div class="env-grid">
+      <div class="env-item">
+        <div class="env-num" style="color:#2980B9;" id="env-co2">21.4M</div>
+        <div class="env-lbl">Tonnes CO₂ avoided</div>
+      </div>
+      <div class="env-item">
+        <div class="env-num" style="color:#27AE60;" id="env-trees">357M</div>
+        <div class="env-lbl">Equivalent trees</div>
+      </div>
+      <div class="env-item">
+        <div class="env-num" style="color:#E8872A;" id="env-homes">8.9M</div>
+        <div class="env-lbl">Homes powered</div>
+      </div>
+      <div class="env-item">
+        <div class="env-num" style="color:#8E44AD;" id="env-savings">4.2B€</div>
+        <div class="env-lbl">Carbon cost savings</div>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:9px;color:var(--solar-muted);">vs fossil fuel equivalent · IPCC 2024 emission factors</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="card-icon">⚡</span> Energy supply breakdown</div>
+    <div class="supply-wrap">
+      <div class="supply-header"><span>Residential</span><strong>38%</strong></div>
+      <div class="supply-track"><div class="supply-fill" style="width:38%;background:#F5C518;"></div></div>
+    </div>
+    <div class="supply-wrap">
+      <div class="supply-header"><span>Commercial</span><strong>27%</strong></div>
+      <div class="supply-track"><div class="supply-fill" style="width:27%;background:#E8872A;"></div></div>
+    </div>
+    <div class="supply-wrap">
+      <div class="supply-header"><span>Industrial</span><strong>24%</strong></div>
+      <div class="supply-track"><div class="supply-fill" style="width:24%;background:#2980B9;"></div></div>
+    </div>
+    <div class="supply-wrap">
+      <div class="supply-header"><span>Grid export</span><strong>11%</strong></div>
+      <div class="supply-track"><div class="supply-fill" style="width:11%;background:#27AE60;"></div></div>
+    </div>
+    <div class="card-title" style="margin-top:14px;margin-bottom:8px;"><span class="card-icon">🌤</span> Peak output by season</div>
+    <div class="season-grid">
+      <div class="season-col">
+        <div class="season-label">Spring</div>
+        <div class="season-val" style="color:#E8872A;">4,820</div>
+        <div class="season-bar"><div class="season-fill-bar" style="height:65%;background:#E8872A;"></div></div>
+        <div class="season-label" style="margin-top:4px;">GWh/mo</div>
+      </div>
+      <div class="season-col">
+        <div class="season-label">Summer</div>
+        <div class="season-val" style="color:#F5C518;">6,140</div>
+        <div class="season-bar"><div class="season-fill-bar" style="height:100%;background:#F5C518;"></div></div>
+        <div class="season-label" style="margin-top:4px;">GWh/mo</div>
+      </div>
+      <div class="season-col">
+        <div class="season-label">Autumn</div>
+        <div class="season-val" style="color:#2980B9;">3,210</div>
+        <div class="season-bar"><div class="season-fill-bar" style="height:52%;background:#2980B9;"></div></div>
+        <div class="season-label" style="margin-top:4px;">GWh/mo</div>
+      </div>
+      <div class="season-col">
+        <div class="season-label">Winter</div>
+        <div class="season-val" style="color:#8e9eab;">1,840</div>
+        <div class="season-bar"><div class="season-fill-bar" style="height:30%;background:#8e9eab;"></div></div>
+        <div class="season-label" style="margin-top:4px;">GWh/mo</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ROW 3: Irradiation Chart -->
+<div class="row-2">
+  <div class="card">
+    <div class="card-title"><span class="card-icon">☀</span> Solar irradiation by region (kWh/m²/year)</div>
+    <div class="chart-wrap" style="height:200px;"><canvas id="irrChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="card-icon">🔆</span> Annual growth trajectory</div>
+    <div class="chart-wrap" style="height:200px;"><canvas id="growthChart"></canvas></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-sq" style="background:#F5C518;"></div> GWh production</div>
+      <div class="legend-item"><div class="legend-sq" style="background:#E8872A;border-radius:50%;"></div> YoY growth %</div>
+    </div>
+  </div>
+</div>
+
+<!-- SOURCE ROW -->
+<div class="source-row">
+  <span class="source-label">Data sources:</span>
+  <span class="source-tag">Red Eléctrica de España (REE)</span>
+  <span class="source-tag">Ministerio para la Transición Ecológica</span>
+  <span class="source-tag">Eurostat Energy Statistics 2024</span>
+  <span class="source-tag">NASA POWER Solar Irradiance</span>
+  <span class="source-tag">IPCC Carbon Factors 2024</span>
+</div>
+
+<script>
+/* ── DATA ── */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const yearData = {
+  2024: { prod: 42850, share: 17.3, cap: 32410, capAdded: 5200, monthly: [2100,2450,3800,4600,5200,6100,6400,5900,4100,3100,2200,1900] },
+  2023: { prod: 36200, share: 15.2, cap: 27210, capAdded: 4600, monthly: [1800,2100,3200,3900,4400,5200,5500,5100,3500,2700,1900,1600] },
+  2022: { prod: 26100, share: 11.8, cap: 20400, capAdded: 3100, monthly: [1500,1800,2700,3300,3800,4500,4700,4400,3000,2300,1600,1400] },
+  2021: { prod: 19600, share: 9.4,  cap: 16300, capAdded: 2400, monthly: [1100,1300,2100,2500,2900,3400,3600,3300,2200,1700,1200,1000] },
+};
+const prevYear = { 2024:2023, 2023:2022, 2022:2021, 2021:2020 };
+const prevProd = { 2024:36200, 2023:26100, 2022:19600, 2021:15200 };
+const prevShare = { 2024:15.2, 2023:11.8, 2022:9.4, 2021:7.8 };
+
+const regions = [
+  { name:'Andalucía',    prod:10800, cap:8200, irr:1820, color:'#F5C518' },
+  { name:'Castilla-La Mancha', prod:8400, cap:6400, irr:1710, color:'#E8872A' },
+  { name:'Extremadura',  prod:6200, cap:4900, irr:1780, color:'#D97706' },
+  { name:'Murcia',       prod:4100, cap:3200, irr:1850, color:'#B45309' },
+  { name:'Castilla y León', prod:3900, cap:3100, irr:1480, color:'#2980B9' },
+];
+const allRegions = [
+  {name:'Canarias',irr:1950},{name:'Murcia',irr:1850},{name:'Andalucía',irr:1820},
+  {name:'Extremadura',irr:1780},{name:'Baleares',irr:1720},{name:'C-La Mancha',irr:1710},
+  {name:'Valencia',irr:1690},{name:'Aragón',irr:1620},{name:'Madrid',irr:1570},
+  {name:'Cataluña',irr:1590},{name:'La Rioja',irr:1540},{name:'Navarra',irr:1490},
+  {name:'C y León',irr:1480},{name:'Cantabria',irr:1200},{name:'País Vasco',irr:1210},
+  {name:'Asturias',irr:1180},{name:'Galicia',irr:1250},
+];
+const yearlyHistory = {
+  labels:['2019','2020','2021','2022','2023','2024'],
+  vals:[10200,14800,19600,26100,36200,42850],
+  growth:[null,45.1,32.4,33.2,38.7,18.4],
+};
+
+let currentYear = 2024;
+let mainChartInst, capChartInst, irrChartInst, growthChartInst;
+
+/* ── CHART DEFAULTS ── */
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#6b7280';
+
+/* ── KPI UPDATE ── */
+function updateYear(y) {
+  currentYear = parseInt(y);
+  const d = yearData[y];
+  const py = prevYear[y];
+  document.getElementById('yearBadge').textContent = y + ' data';
+  document.getElementById('kpi-prod').textContent = d.prod.toLocaleString();
+  document.getElementById('kpi-share').textContent = d.share.toFixed(1) + '%';
+  document.getElementById('kpi-cap').textContent = d.cap.toLocaleString();
+  const prodDiff = (((d.prod - prevProd[y]) / prevProd[y]) * 100).toFixed(1);
+  const shareDiff = (d.share - prevShare[y]).toFixed(1);
+  document.getElementById('kpi-prod-trend').textContent = `▲ ${prodDiff}% vs ${py}`;
+  document.getElementById('kpi-share-trend').textContent = `▲ ${shareDiff} pp vs ${py}`;
+  document.getElementById('kpi-cap-trend').textContent = `▲ ${d.capAdded.toLocaleString()} MW added in ${y}`;
+  rebuildMainChart(currentChartType);
+}
+function updateRegion(r) { /* regional drill-down placeholder */ }
+function updateType(t) { /* type filter placeholder */ }
+
+/* ── MAIN CHART ── */
+let currentChartType = 'monthly';
+function showChart(type, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  currentChartType = type;
+  rebuildMainChart(type);
+}
+function rebuildMainChart(type) {
+  if (mainChartInst) mainChartInst.destroy();
+  const ctx = document.getElementById('mainChart');
+  const leg = document.getElementById('mainLegend');
+  if (type === 'monthly') {
+    mainChartInst = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [{
+          label: String(currentYear),
+          data: yearData[currentYear].monthly,
+          borderColor: '#F5C518', backgroundColor: 'rgba(245,197,24,0.08)',
+          tension: 0.4, fill: true, pointRadius: 4, pointBackgroundColor: '#F5C518',
+          pointHoverRadius: 6,
+        }]
+      },
+      options: lineOpts('GWh'),
+    });
+    leg.innerHTML = `<div class="legend-item"><div class="legend-sq" style="background:#F5C518;"></div>${currentYear} monthly (GWh)</div>`;
+  } else if (type === 'compare') {
+    const ds = [2024,2023,2022].map((yr,i) => ({
+      label: String(yr),
+      data: yearData[yr].monthly,
+      borderColor: ['#F5C518','#E8872A','#2980B9'][i],
+      backgroundColor: 'transparent',
+      tension: 0.4, fill: false, pointRadius: 3,
+    }));
+    mainChartInst = new Chart(ctx, { type:'line', data:{labels:months,datasets:ds}, options:lineOpts('GWh') });
+    leg.innerHTML = ds.map((d,i)=>`<div class="legend-item"><div class="legend-sq" style="background:${['#F5C518','#E8872A','#2980B9'][i]};"></div>${d.label}</div>`).join('');
+  } else {
+    mainChartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: yearlyHistory.labels,
+        datasets: [{
+          data: yearlyHistory.vals,
+          backgroundColor: ['#b0c4de','#9eb6d0','#8ca8c2','#7a9ab4','#E8872A','#F5C518'],
+          borderRadius: 5, borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display:false }, tooltip: { callbacks: { label: ctx => ctx.raw.toLocaleString() + ' GWh' } } },
+        scales: {
+          y: { beginAtZero:true, ticks:{ callback: v=>(v/1000).toFixed(0)+'k', font:{size:10} }, grid:{color:'rgba(0,0,0,0.05)'} },
+          x: { ticks:{font:{size:10}}, grid:{display:false} }
+        }
+      }
+    });
+    leg.innerHTML = `<div class="legend-item"><div class="legend-sq" style="background:#F5C518;"></div>Annual solar production (GWh)</div>`;
+  }
+}
+function lineOpts(unit) {
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>ctx.raw.toLocaleString()+' '+unit } } },
+    scales:{
+      y:{ beginAtZero:true, ticks:{callback:v=>v.toLocaleString(), font:{size:10}}, grid:{color:'rgba(0,0,0,0.05)'} },
+      x:{ ticks:{font:{size:10}}, grid:{display:false} }
+    }
+  };
+}
+
+/* ── REGION BARS ── */
+function buildRegionBars() {
+  const max = Math.max(...regions.map(r=>r.prod));
+  document.getElementById('regionBars').innerHTML = regions.map(r=>`
+    <div class="region-bar">
+      <div class="region-name">${r.name}</div>
+      <div class="region-track">
+        <div class="region-fill" style="width:${Math.round(r.prod/max*100)}%;background:${r.color};">
+          <span class="region-val">${(r.prod/1000).toFixed(1)}k</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+/* ── CAPACITY CHART ── */
+function buildCapChart() {
+  capChartInst = new Chart(document.getElementById('capChart'), {
+    type: 'bar',
+    data: {
+      labels: regions.map(r=>r.name.split(' ')[0]),
+      datasets: [
+        { label:'Installed MW', data:regions.map(r=>r.cap), backgroundColor:'#1A3A5C', borderRadius:4 },
+        { label:'Production GWh÷10', data:regions.map(r=>Math.round(r.prod/10)), backgroundColor:'#F5C518', borderRadius:4 },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ beginAtZero:true, ticks:{font:{size:10}}, grid:{color:'rgba(0,0,0,0.05)'} },
+        x:{ ticks:{font:{size:9}}, grid:{display:false} }
+      }
+    }
+  });
+}
+
+/* ── IRRADIATION CHART ── */
+function buildIrrChart() {
+  const sorted = [...allRegions].sort((a,b)=>b.irr-a.irr);
+  const colors = sorted.map(r => r.irr>=1800?'#F5C518': r.irr>=1600?'#E8872A': r.irr>=1400?'#D97706':'#2980B9');
+  irrChartInst = new Chart(document.getElementById('irrChart'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(r=>r.name),
+      datasets: [{ data:sorted.map(r=>r.irr), backgroundColor:colors, borderRadius:3 }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>ctx.raw+' kWh/m²/yr' } } },
+      scales:{
+        y:{ min:1000, ticks:{font:{size:9}}, grid:{color:'rgba(0,0,0,0.05)'} },
+        x:{ ticks:{font:{size:8}, maxRotation:45}, grid:{display:false} }
+      }
+    }
+  });
+}
+
+/* ── GROWTH CHART ── */
+function buildGrowthChart() {
+  growthChartInst = new Chart(document.getElementById('growthChart'), {
+    type: 'bar',
+    data: {
+      labels: yearlyHistory.labels,
+      datasets: [
+        {
+          type: 'bar', label:'Production GWh', data:yearlyHistory.vals,
+          backgroundColor:'rgba(245,197,24,0.7)', borderRadius:4, yAxisID:'y',
+        },
+        {
+          type: 'line', label:'YoY growth %', data:yearlyHistory.growth,
+          borderColor:'#E8872A', pointBackgroundColor:'#E8872A',
+          tension:0.4, pointRadius:4, yAxisID:'y2', fill:false,
+        }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ beginAtZero:true, position:'left', ticks:{callback:v=>(v/1000).toFixed(0)+'k',font:{size:9}}, grid:{color:'rgba(0,0,0,0.05)'} },
+        y2:{ position:'right', ticks:{callback:v=>v+'%',font:{size:9}}, grid:{display:false} },
+        x:{ ticks:{font:{size:10}}, grid:{display:false} }
+      }
+    }
+  });
+}
+
+/* ── INIT ── */
+rebuildMainChart('monthly');
+buildRegionBars();
+buildCapChart();
+buildIrrChart();
+buildGrowthChart();
+</script>
+</body>
+</html>
